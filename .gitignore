@@ -1,0 +1,11 @@
+build/
+.ysl/
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
+Thumbs.db
+
+
+.tmpf/
