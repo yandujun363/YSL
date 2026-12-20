@@ -1,4 +1,5 @@
 //go:build windows
+// SPDX-License-Identifier: GPL-3.0-only
 
 // YSL.exe is a tiny Windows shell around YSL.jar. It locates a Java 17+ runtime,
 // sets the working directory to the folder containing the exe (so .ysl lands next to it),

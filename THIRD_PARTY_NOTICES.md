@@ -1,8 +1,13 @@
 # Third-party notices / 第三方声明
 
-YSL 自身的代码以 MIT License 发布，见根目录 `LICENSE`。本文件列出它在协议、
-界面设计与依赖方面的参考和第三方组件。YSL 是独立实现，不包含 HMCL 的源代码、
-SVG 图标或壁纸素材，也不包含 Snap.Hutao.Remastered 的源代码或二进制文件。
+YSL 自身的代码以 GNU General Public License v3.0 only（GPL-3.0-only）发布，见根目录
+`LICENSE`。本文件列出它在协议、界面设计与依赖方面的参考和第三方组件。
+
+YSL 是独立实现，不包含 HMCL 的源代码、SVG 图标或壁纸素材，也不包含
+Snap.Hutao.Remastered 的源代码或二进制文件；但因为 YSL 在界面设计上参照了
+GPL-3.0 的 HMCL，为了避免许可兼容性和“是否构成衍生作品”的争议，YSL 整体统一以
+GPL-3.0-only 发布。再分发 YSL 或它的修改版本时，需要遵守 GPL-3.0 的条款（提供
+对应源代码、保留版权与许可声明等）。
 
 ## 界面设计参考（只参考源码结构和样式，不包含其代码或素材）
 
@@ -22,8 +27,10 @@ SVG 图标或壁纸素材，也不包含 Snap.Hutao.Remastered 的源代码或�
   默认蓝色主题的 `#5C6BC0` 标题栏与启动按钮配色。
 - YSL 的实现：所有 Java/Swing 代码、矢量图标（`Icons.java`）、背景插画
   （`BackgroundArt.java`，由 Java2D 程序化生成）均为独立编写，没有复制 HMCL
-  的任何代码、SVG 资源或壁纸图片。因为 YSL 没有包含 HMCL 的受 GPL 保护的代码，
-  YSL 整体仍按 MIT 发布；如果后续引入 HMCL 代码或素材，则需要重新评估许可证。
+  的任何代码、SVG 资源或壁纸图片。尽管如此，YSL 仍决定以 GPL-3.0-only 发布：
+  HMCL 界面结构带来的是参考关系而非代码复制，但 GPL-3.0 对“衍生作品”的边界存在
+  解释空间，统一为 GPL-3.0-only 可以避免争议，也符合本项目“参考了 GPL 项目就以
+  GPL 发布”的许可策略。后续若引入 HMCL 代码或素材，也不会产生授权冲突。
 
 ### UIGF 与 Hoyolab.Salt
 

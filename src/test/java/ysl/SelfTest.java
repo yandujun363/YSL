@@ -1,5 +1,5 @@
 // Copyright (c) 2026 yandujun363
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 package ysl;
 

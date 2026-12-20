@@ -1,5 +1,5 @@
 // Copyright (c) 2026 yandujun363
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 package ysl.ui;
 
@@ -56,8 +56,9 @@ public final class AboutPage extends Page
                 + "• TeyvatGuide（MIT）：早期 Java 原型的祈愿记录处理参考，本版本沿用其协议思路。\n"
                 + "• UIGF 4.1 规范与 Hoyolab.Salt 公开资料：导入导出格式与 DS 盐值。\n"
                 + "• HMCL 3.17（GPL-3.0）：阅读了 RootPage / MainPage / Decorator / AdvancedListItem 与 root.css、blue.css 等界面源码，"
-                + "参考了自定义标题栏、半透明分类侧栏、账户条目、全屏背景和右下角启动面板的布局与配色；"
-                + "没有复制其源代码、SVG 图标或背景素材，YSL 的代码和背景图均为独立实现。\n"
+                + "按它的界面布局与配色独立重写了标题栏、半透明分类侧栏、账户条目、全屏背景和右下角启动面板；"
+                + "代码、图标和背景图均为独立实现，未复制 HMCL 的源代码或素材。由于参照了 GPL-3.0 的 HMCL，\n"
+                + "为避免许可兼容问题，YSL 整体以 GPL-3.0-only 发布。\n"
                 + "• Gson 2.11.0、ZXing core 3.5.3、FlatLaf 3.6.1（Apache-2.0）。\n\n"
                 + "完整声明见仓库中的 THIRD_PARTY_NOTICES.md 与 licenses/Apache-2.0.txt。", FULL_WIDTH), c);
 
@@ -94,7 +95,8 @@ public final class AboutPage extends Page
 
         c.gridy = 4;
         content.add(infoCard("许可证与免责声明",
-            "YSL 的代码采用 MIT License。参考的 Snap.Hutao.Remastered（MIT）版权声明已保留；第三方依赖使用 Apache-2.0。\n\n"
+            "YSL 的代码以 GNU General Public License v3.0（GPL-3.0-only）发布：你可以再分发和修改，但分发时必须附上完整源代码并以同一许可证发布。\n"
+                + "参考的 Snap.Hutao.Remastered、TeyvatGuide（MIT）版权声明已保留；打包依赖 Gson、ZXing core、FlatLaf 为 Apache-2.0。\n\n"
                 + "YSL 与米哈游 / HoYoverse、DGP Studio、HMCL 开发者没有关联。"
                 + "本项目调用的是非公开接口，使用风险由使用者自行承担；请只在本人账号和本人设备上使用，不要分享 .ysl 目录中的凭据。",
             FULL_WIDTH), c);

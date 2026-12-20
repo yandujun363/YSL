@@ -227,8 +227,8 @@ java -Djava.awt.headless=true -cp "build/classes:build/test-classes:libs/*" \
 - **TeyvatGuide**（MIT）：早期 Java 原型的祈愿记录处理参考，本版本沿用协议思路。
 - **HMCL 3.17**（GPL-3.0，查看源码提交 `676ba2e`）：按它的源码与 CSS 重做了标题栏、
   半透明分类侧栏、账户条目、主页背景和右下角启动面板的布局与配色；
-  **没有复制 HMCL 的代码、SVG 图标或壁纸素材**，因此 YSL 不包含 GPL 代码，
-  整体仍按 MIT 发布。如果以后引入 HMCL 的代码或素材，需要重新评估许可证。
+  **没有复制 HMCL 的代码、SVG 图标或壁纸素材**。由于参照了 GPL-3.0 的 HMCL，
+  为避免许可兼容性争议，YSL 整体以 GPL-3.0-only 发布，详见下方“许可证”。
 - **UIGF 4.1 / Hoyolab.Salt**：导入导出格式和公开盐值。
 - **Gson 2.11.0、ZXing core 3.5.3、FlatLaf 3.6.1**（Apache-2.0）。
 
@@ -247,6 +247,7 @@ YSL 与米哈游 / HoYoverse、DGP Studio、HMCL 开发者没有关联。部分�
 
 ## 许可证
 
-YSL 自身代码采用 **MIT License**。第三方组件与参考项目的声明见
-`THIRD_PARTY_NOTICES.md`。
+YSL 自身代码采用 **GNU General Public License v3.0 only（GPL-3.0-only）**。
+再分发 YSL 或它的修改版本时，需要提供完整对应源代码并沿用同一许可证；完整文本见
+[LICENSE](LICENSE)。第三方组件与参考项目的声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

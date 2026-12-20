@@ -1,5 +1,5 @@
 // Copyright (c) 2026 yandujun363
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-only
 
 package ysl;
 
@@ -234,7 +234,7 @@ public final class Main
         System.out.println("  --version, -v   打印版本后退出");
         System.out.println("  --help, -h      显示本帮助");
         System.out.println();
-        System.out.println("界面参考 HMCL，API 参考 Snap.Hutao.Remastered；代码由 AI 编写，详见 README.md。");
+        System.out.println("许可证：" + Version.LICENSE + "（GNU GPL v3），界面参考 HMCL（GPL-3.0），API 参考 Snap.Hutao.Remastered（MIT）；代码由 AI 编写，详见 README.md。");
     }
 }
 
