@@ -22,6 +22,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -40,6 +42,8 @@ public final class GachaApi
     private static final String[] POOLS = { "100", "200", "301", "302", "500" };
     private static final int PAGE_SIZE = 20;
     private static final int MAX_PAGES_PER_POOL = 1000;
+    private static final int RATE_LIMIT_RETRIES = 2;
+    private static final long DEFAULT_RATE_LIMIT_WAIT_MS = 20_000L;
 
     private GachaApi()
     {
@@ -61,24 +65,28 @@ public final class GachaApi
                                     BooleanSupplier cancelled, Consumer<String> progress)
         throws IOException, InterruptedException
     {
+        return fetch(linkOrAuthkey, preferOversea, null, cancelled, progress);
+    }
+
+    /**
+     * Fetches wish history and stops a pool as soon as a record already present in
+     * {@code knownRecordKeys} is reached (the API returns newest first). This mirrors Hutao's
+     * lazy GachaLogFetchContext, which avoids re-downloading the whole history and therefore
+     * avoids tripping the -110 "visit too frequently" rate limit.
+     */
+    public static FetchResult fetch(String linkOrAuthkey, boolean preferOversea,
+                                    Set<String> knownRecordKeys,
+                                    BooleanSupplier cancelled, Consumer<String> progress)
+        throws IOException, InterruptedException
+    {
         ParsedLink parsed = parseLink(linkOrAuthkey, preferOversea);
         if (parsed.authkeyBlank)
         {
             throw new IOException("链接中缺少 authkey 参数");
         }
 
-        long delayMs = 150L;
-        try
-        {
-            delayMs = Long.parseLong(System.getProperty("ysl.gacha.delayMs", "150"));
-        }
-        catch (NumberFormatException ignored)
-        {
-            // use default
-        }
-
+        Set<String> known = knownRecordKeys == null ? Set.of() : knownRecordKeys;
         LinkedHashMap<String, GachaRecord> byKey = new LinkedHashMap<>();
-        int total = 0;
         try
         {
             for (String gachaType : POOLS)
@@ -88,28 +96,7 @@ public final class GachaApi
                 for (int page = 0; page < MAX_PAGES_PER_POOL; page++)
                 {
                     checkCancelled(cancelled);
-                    String query = buildQuery(parsed.params, gachaType, endId);
-                    HttpRequest request = Http.builder(Endpoints.gachaLog(parsed.oversea) + "?" + query)
-                        .header("User-Agent", parsed.oversea ? OS_GACHA_UA : CN_GACHA_UA)
-                        .header("Accept", "application/json")
-                        .GET()
-                        .build();
-
-                    JsonObject root;
-                    try
-                    {
-                        root = Http.sendJson(request, "获取抽卡记录");
-                    }
-                    catch (ApiException ex)
-                    {
-                        if (ex.retcode == -100 || ex.retcode == -101)
-                        {
-                            throw new ApiException("获取抽卡记录", ex.retcode,
-                                "临时 authkey 已过期或无效，请重新点击“从账户获取”");
-                        }
-
-                        throw ex;
-                    }
+                    JsonObject root = requestPage(parsed, gachaType, endId, cancelled, progress);
 
                     JsonObject data = JsonValues.object(root, "data");
                     if (data == null)
@@ -124,6 +111,7 @@ public final class GachaApi
                     }
 
                     String lastId = endId;
+                    boolean reachedKnown = false;
                     for (JsonElement element : list)
                     {
                         if (!element.isJsonObject())
@@ -142,10 +130,15 @@ public final class GachaApi
                             lastId = record.id;
                         }
 
+                        if (known.contains(record.key()))
+                        {
+                            reachedKnown = true;
+                            break;
+                        }
+
                         if (byKey.putIfAbsent(record.key(), record) == null)
                         {
                             fetchedForPool++;
-                            total++;
                         }
                     }
 
@@ -155,22 +148,18 @@ public final class GachaApi
                             + "：已获取 " + fetchedForPool + " 条");
                     }
 
-                    if (list.size() < PAGE_SIZE || lastId.equals(endId))
+                    // Hutao waits 1-2 seconds after every page and between query types.
+                    sleep(pageDelayMs(), cancelled);
+
+                    if (reachedKnown || list.size() < PAGE_SIZE || lastId.equals(endId))
                     {
                         break;
                     }
 
                     endId = lastId;
-                    if (delayMs > 0)
-                    {
-                        Thread.sleep(delayMs);
-                    }
                 }
 
-                if (delayMs > 0)
-                {
-                    Thread.sleep(delayMs * 2);
-                }
+                sleep(pageDelayMs(), cancelled);
             }
         }
         catch (InterruptedException ex)
@@ -208,6 +197,108 @@ public final class GachaApi
         return new FetchResult(uid, records);
     }
 
+    private static JsonObject requestPage(ParsedLink parsed, String gachaType, String endId,
+                                          BooleanSupplier cancelled, Consumer<String> progress)
+        throws IOException, InterruptedException
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            checkCancelled(cancelled);
+            String query = buildQuery(parsed.params, gachaType, endId);
+            HttpRequest request = Http.builder(Endpoints.gachaLog(parsed.oversea) + "?" + query)
+                .header("User-Agent", parsed.oversea ? OS_GACHA_UA : CN_GACHA_UA)
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+
+            try
+            {
+                return Http.sendJson(request, "获取抽卡记录");
+            }
+            catch (ApiException ex)
+            {
+                if (ex.retcode == -100 || ex.retcode == -101)
+                {
+                    throw new ApiException("获取抽卡记录", ex.retcode,
+                        "临时 authkey 已过期或无效，请重新点击“从账户获取”");
+                }
+
+                if (ex.retcode == -110 && attempt < RATE_LIMIT_RETRIES)
+                {
+                    long waitMs = rateLimitWaitMs() * (attempt + 1L);
+                    if (progress != null)
+                    {
+                        progress.accept("访问过于频繁，等待 " + Math.max(1L, (waitMs + 999L) / 1000L)
+                            + " 秒后重试（" + (attempt + 1) + "/" + RATE_LIMIT_RETRIES + "）");
+                    }
+
+                    sleep(waitMs, cancelled);
+                    continue;
+                }
+
+                if (ex.retcode == -110)
+                {
+                    throw new ApiException("获取抽卡记录", ex.retcode, "访问过于频繁，请等待几分钟后再试");
+                }
+
+                throw ex;
+            }
+        }
+    }
+
+    private static long pageDelayMs()
+    {
+        String override = System.getProperty("ysl.gacha.delayMs");
+        if (override != null && !override.isBlank())
+        {
+            try
+            {
+                return Math.max(0L, Long.parseLong(override.trim()));
+            }
+            catch (NumberFormatException ignored)
+            {
+                // fall through to the Hutao-like default
+            }
+        }
+
+        return 1000L + ThreadLocalRandom.current().nextInt(1001);
+    }
+
+    private static long rateLimitWaitMs()
+    {
+        String override = System.getProperty("ysl.gacha.rateLimitWaitMs");
+        if (override != null && !override.isBlank())
+        {
+            try
+            {
+                return Math.max(0L, Long.parseLong(override.trim()));
+            }
+            catch (NumberFormatException ignored)
+            {
+                // fall through to the default
+            }
+        }
+
+        return DEFAULT_RATE_LIMIT_WAIT_MS;
+    }
+
+    private static void sleep(long delayMs, BooleanSupplier cancelled) throws InterruptedException
+    {
+        long remaining = delayMs;
+        while (remaining > 0)
+        {
+            long chunk = Math.min(remaining, 500L);
+            Thread.sleep(chunk);
+            remaining -= chunk;
+            if (cancelled != null && cancelled.getAsBoolean())
+            {
+                throw new InterruptedException("已取消");
+            }
+        }
+
+        checkCancelled(cancelled);
+    }
+
 
     /**
      * Fetches wish history using the currently selected account. The account's SToken is
@@ -215,6 +306,17 @@ public final class GachaApi
      * Hutao marks the SToken provider as CN-only, so Global accounts use UIGF import.
      */
     public static FetchResult fetchForAccount(Account account, BooleanSupplier cancelled, Consumer<String> progress)
+        throws IOException, InterruptedException
+    {
+        return fetchForAccount(account, null, cancelled, progress);
+    }
+
+    /**
+     * Fetches only records newer than the locally stored ones. {@code knownRecordKeys} lets
+     * each pool stop at the first known record instead of walking the entire history again.
+     */
+    public static FetchResult fetchForAccount(Account account, Set<String> knownRecordKeys,
+                                              BooleanSupplier cancelled, Consumer<String> progress)
         throws IOException, InterruptedException
     {
         if (account == null)
@@ -235,7 +337,13 @@ public final class GachaApi
         GameRecordApi.GachaAuthKey key = GameRecordApi.createCnGachaAuthKey(account);
         String query = "lang=zh-cn&auth_appid=webview_gacha&authkey=" + encode(key.authKey)
             + "&authkey_ver=" + key.authKeyVersion + "&sign_type=" + key.signType;
-        return fetch(query, false, cancelled, progress);
+        FetchResult result = fetch(query, false, knownRecordKeys, cancelled, progress);
+        if (result.uid.isBlank())
+        {
+            return new FetchResult(account.effectiveGameUid(), result.records);
+        }
+
+        return result;
     }
 
     private static void checkCancelled(BooleanSupplier cancelled) throws InterruptedException
@@ -421,4 +529,3 @@ public final class GachaApi
         }
     }
 }
-

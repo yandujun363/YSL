@@ -249,8 +249,13 @@ public final class DailyNotePage extends Page
             {
                 String oldLtoken = account.ltoken == null ? "" : account.ltoken;
                 String oldCookie = account.cookieToken == null ? "" : account.cookieToken;
+                String oldFp = account.deviceFp == null ? "" : account.deviceFp;
+                long oldFpAt = account.fingerprintUpdatedAt;
                 AccountService.ensureCnDerivedTokens(account);
-                boolean tokensChanged = !oldLtoken.equals(account.ltoken) || !oldCookie.equals(account.cookieToken);
+                boolean tokensChanged = !oldLtoken.equals(account.ltoken)
+                    || !oldCookie.equals(account.cookieToken)
+                    || !oldFp.equals(account.deviceFp)
+                    || oldFpAt != account.fingerprintUpdatedAt;
                 DailyNote note = GameRecordApi.fetchCnDailyNote(account);
                 SignInfo signInfo = null;
                 String signError = null;

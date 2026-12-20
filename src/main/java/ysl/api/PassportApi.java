@@ -48,6 +48,12 @@ public final class PassportApi
     {
     }
 
+    /** Stable per-launch device id shared by all XRpc clients and the fingerprint request. */
+    public static String deviceId36()
+    {
+        return DEVICE_ID_36;
+    }
+
     public static final class QrTicket
     {
         public final String url;
@@ -210,7 +216,8 @@ public final class PassportApi
         String bodyJson = BODY_GSON.toJson(body);
         String ds = DataSigner.signGen2(DataSigner.SALT_PASSPORT, true, bodyJson, "");
 
-        HttpRequest request = Http.builder(Endpoints.cnTokenExchange())
+        HttpRequest.Builder exchangeBuilder = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnTokenExchange()), account);
+        HttpRequest request = exchangeBuilder
             .header("User-Agent", CN_MOBILE_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_id", CN_PASSPORT_APP_ID)
@@ -289,7 +296,7 @@ public final class PassportApi
             body.put("stoken", account.stoken);
             body.put("uid", uid);
 
-            HttpRequest request = Http.builder(Endpoints.cnAuthTicket())
+            HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnAuthTicket()), account)
                 .header("User-Agent", HOYOPLAY_USER_AGENT)
                 .header("Accept", "application/json")
                 .header("x-rpc-app_id", HOYOPLAY_CN_APP_ID)
@@ -349,7 +356,7 @@ public final class PassportApi
             throw new IOException("账户缺少 SToken 或账号 ID");
         }
 
-        HttpRequest request = Http.builder(Endpoints.cnRoleList())
+        HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnRoleList()), account)
             .header("User-Agent", CN_WINDOWS_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_version", CN_APP_VERSION)

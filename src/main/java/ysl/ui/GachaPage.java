@@ -9,6 +9,7 @@ import ysl.core.Log;
 import ysl.model.Account;
 import ysl.model.GachaRecord;
 import ysl.model.GachaStats;
+import ysl.service.AccountService;
 import ysl.service.AppContext;
 import ysl.service.GachaService;
 
@@ -51,8 +52,10 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -682,9 +685,20 @@ public final class GachaPage extends Page
             @Override
             protected FetchOutcome doInBackground() throws Exception
             {
-                GachaApi.FetchResult result = GachaApi.fetchForAccount(account, cancel,
+                // Hutao-like device fingerprint reduces 1034/5003 risk responses; best effort.
+                AccountService.ensureDeviceFp(account);
+                ctx.saveAccounts();
+
+                // Existing ids let each pool stop as soon as it reaches known history.
+                Set<String> knownKeys = new HashSet<>();
+                for (GachaRecord record : ctx.gacha().load(account.effectiveGameUid()))
+                {
+                    knownKeys.add(record.key());
+                }
+
+                GachaApi.FetchResult result = GachaApi.fetchForAccount(account, knownKeys, cancel,
                     message -> publish(message));
-                if (result.uid.isBlank() || result.records.isEmpty())
+                if (result.records.isEmpty())
                 {
                     return new FetchOutcome(result, 0);
                 }
@@ -720,10 +734,18 @@ public final class GachaPage extends Page
                 try
                 {
                     FetchOutcome outcome = get();
-                    if (outcome.result.uid.isBlank() || outcome.result.records.isEmpty())
+                    if (outcome.result.uid.isBlank())
                     {
-                        setHint("请求成功，但该角色没有可读取的祈愿记录", Theme.MUTED);
-                        frame.setStatus("该角色没有祈愿记录");
+                        setHint("请求成功，但响应中没有 UID", Theme.MUTED);
+                        frame.setStatus("没有读取到 UID");
+                        updateView();
+                        return;
+                    }
+
+                    if (outcome.result.records.isEmpty())
+                    {
+                        setHint("请求成功，没有新增祈愿记录（本机记录已是最新）", Theme.MUTED);
+                        frame.setStatus("没有新增祈愿记录");
                         updateView();
                         return;
                     }
@@ -1006,4 +1028,3 @@ public final class GachaPage extends Page
 
 
 }
-

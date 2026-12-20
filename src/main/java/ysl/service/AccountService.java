@@ -4,6 +4,7 @@
 package ysl.service;
 
 import ysl.api.Cookies;
+import ysl.api.DeviceFpApi;
 import ysl.api.PassportApi;
 import ysl.core.Log;
 import ysl.model.Account;
@@ -17,6 +18,8 @@ import java.util.Map;
 /** Turns pasted cookies / QR results into accounts and refreshes CN credentials and roles. */
 public final class AccountService
 {
+    private static final long FINGERPRINT_TTL_MS = 7L * 24L * 60L * 60L * 1000L;
+
     private AccountService()
     {
     }
@@ -127,6 +130,7 @@ public final class AccountService
             account.level = 0;
         }
 
+        ensureDeviceFp(account);
         account.updatedAt = System.currentTimeMillis();
         Log.info("账户刷新成功：aid=" + Account.mask(account.aid) + "，角色数=" + roles.size());
     }
@@ -156,6 +160,41 @@ public final class AccountService
         {
             account.cookieToken = PassportApi.exchangeCnToken(account, 4);
         }
+
+        ensureDeviceFp(account);
+    }
+
+    /**
+     * Ensures the account has a fresh x-rpc-device_fp (7 day TTL, same as Hutao's
+     * UserFingerprintService). This is best effort: a failure must not block launch, daily
+     * note, sign-in or gacha fetching.
+     */
+    public static void ensureDeviceFp(Account account) throws InterruptedException
+    {
+        if (account == null || !account.isCn())
+        {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        if (account.deviceFp != null && !account.deviceFp.isBlank()
+            && account.fingerprintUpdatedAt > 0
+            && now - account.fingerprintUpdatedAt < FINGERPRINT_TTL_MS)
+        {
+            return;
+        }
+
+        try
+        {
+            String fingerprint = DeviceFpApi.fetchFingerprint(
+                account.deviceFp == null ? "" : account.deviceFp);
+            account.deviceFp = fingerprint;
+            account.fingerprintUpdatedAt = now;
+            Log.info("已更新设备指纹");
+        }
+        catch (IOException ex)
+        {
+            Log.warn("获取设备指纹失败，继续不带指纹请求：" + ex.getClass().getSimpleName());
+        }
     }
 }
-

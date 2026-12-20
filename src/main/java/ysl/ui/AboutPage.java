@@ -52,7 +52,8 @@ public final class AboutPage extends Page
         c.gridy = 2;
         content.add(infoCard("参考了什么",
             "• Snap.Hutao.Remastered（MIT，DGP Studio / SnapHutaoRemasteringProject）：API 端点、DS 签名、"
-                + "SToken / LToken / cookie_token 流程、login_auth_ticket、实时便笺与签到请求、抽卡记录和 UIGF 字段映射。\n"
+                + "SToken / LToken / cookie_token 流程、login_auth_ticket、实时便笺与签到请求、设备指纹、"
+                + "抽卡记录（含限速与增量停止）和 UIGF 字段映射。\n"
                 + "• TeyvatGuide（MIT）：早期 Java 原型的祈愿记录处理参考，本版本沿用其协议思路。\n"
                 + "• UIGF 4.1 规范与 Hoyolab.Salt 公开资料：导入导出格式与 DS 盐值。\n"
                 + "• HMCL 3.17（GPL-3.0）：阅读了 RootPage / MainPage / Decorator / AdvancedListItem 与 root.css、blue.css 等界面源码，"

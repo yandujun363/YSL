@@ -364,6 +364,7 @@ public final class AccountStore
         account.stoken = nullToEmpty(account.stoken);
         account.ltoken = nullToEmpty(account.ltoken);
         account.cookieToken = nullToEmpty(account.cookieToken);
+        account.deviceFp = nullToEmpty(account.deviceFp);
         account.gameUid = nullToEmpty(account.gameUid);
         account.gameRegion = nullToEmpty(account.gameRegion);
         account.nickname = nullToEmpty(account.nickname);
@@ -375,4 +376,3 @@ public final class AccountStore
         return value == null ? "" : value;
     }
 }
-

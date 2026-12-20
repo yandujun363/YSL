@@ -84,6 +84,13 @@ public final class Endpoints
         return cnBinding() + "/binding/api/getUserGameRolesByStoken";
     }
 
+    /** Public device fingerprint service, mirroring Hutao's DeviceFpClient. */
+    public static String cnDeviceFp()
+    {
+        return prop("ysl.api.cn.publicData", "https://public-data-api.mihoyo.com")
+            + "/device-fp/api/getFp";
+    }
+
     /** The SToken-based gacha authkey lives on api-takumi.mihoyo.com (not miyoushe). */
     public static String cnGenGachaAuthKey()
     {
@@ -110,4 +117,3 @@ public final class Endpoints
         return (oversea ? osGacha() : cnGacha()) + "/gacha_info/api/getGachaLog";
     }
 }
-

@@ -25,6 +25,9 @@ public final class Account
     public String stoken = "";
     public String ltoken = "";
     public String cookieToken = "";
+    /** x-rpc-device_fp value fetched from the public device-fp service. */
+    public String deviceFp = "";
+    public long fingerprintUpdatedAt = 0L;
 
     public String gameUid = "";
     public String gameRegion = "";
@@ -231,4 +234,3 @@ public final class Account
         return value == null ? "" : value;
     }
 }
-

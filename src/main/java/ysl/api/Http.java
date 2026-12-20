@@ -83,10 +83,36 @@ public final class Http
                 message = JsonValues.str(root, "msg");
             }
 
+            String explanation = explainRetcode(retcode);
+            if (explanation != null)
+            {
+                message = explanation;
+            }
+
             throw new ApiException(action, retcode, message.isBlank() ? "未知错误" : message);
         }
 
         return root;
+    }
+
+    /**
+     * Friendly explanations for the return codes Hutao documents in KnownReturnCode. The
+     * server often sends a useless "未知错误" for these, so prefer our own text.
+     */
+    private static String explainRetcode(int retcode)
+    {
+        return switch (retcode)
+        {
+            case -110 -> "访问过于频繁，请等待一段时间后再试";
+            case 1034 -> "当前账号需要完成人机验证，请稍后在米游社 App 中查看实时便笺/战绩后再试";
+            case 5003 -> "当前账号存在风险，暂无数据；请确认米游社 App 已开启实时便笺权限、登录状态正常、设备时间准确，稍后再试";
+            case 10103 -> "当前账号已被封禁，无法查看该数据";
+            case -3503 -> "当前设备或网络环境存在风险，请稍后再试";
+            case -3235 -> "需要完成风险验证，请在米游社 App 中完成验证后再试";
+            case -3202, -3201 -> "米游社验证失败或账号受限，请稍后再试";
+            case -5003 -> "今天已经签到过了";
+            default -> null;
+        };
     }
 
     public static JsonObject dataObject(JsonObject root, String action) throws IOException
@@ -100,4 +126,3 @@ public final class Http
         return data;
     }
 }
-

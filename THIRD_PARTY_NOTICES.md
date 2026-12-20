@@ -41,8 +41,9 @@ GPL-3.0-only 发布。再分发 YSL 或它的修改版本时，需要遵守 GPL-
 ## API 协议参考（MIT，保留版权与许可声明）
 
 YSL 的登录、令牌交换、角色查询、实时便笺、米游社签到、`login_auth_ticket`、
-祈愿 `genAuthKey` / `getGachaLog` 请求格式和 UIGF 字段映射，参考并改编自以下
-MIT 项目。YSL 是 Java 重新实现，没有复制它们的源代码或二进制文件。
+设备指纹（`device-fp/api/getFp` 与 `x-rpc-device_fp`）、祈愿 `genAuthKey` /
+`getGachaLog` 请求格式、限速节奏和 UIGF 字段映射，参考并改编自以下 MIT 项目。
+YSL 是 Java 重新实现，没有复制它们的源代码或二进制文件。
 
 ### Snap.Hutao.Remastered
 

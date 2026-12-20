@@ -88,7 +88,7 @@ public final class GameRecordApi
         body.put("region", region);
         String bodyJson = BODY_GSON.toJson(body);
 
-        HttpRequest request = Http.builder(Endpoints.cnGenGachaAuthKey())
+        HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnGenGachaAuthKey()), account)
             .header("User-Agent", PassportApi.CN_WINDOWS_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_version", PassportApi.CN_APP_VERSION)
@@ -127,7 +127,7 @@ public final class GameRecordApi
         String query = "role_id=" + encode(uid) + "&server=" + encode(region);
         String ds = DataSigner.signGen2(DataSigner.SALT_CN_X4, false, "", query);
 
-        HttpRequest request = Http.builder(Endpoints.cnDailyNote() + "?" + query)
+        HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnDailyNote() + "?" + query), account)
             .header("User-Agent", PassportApi.CN_WINDOWS_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_version", PassportApi.CN_APP_VERSION)
@@ -212,7 +212,7 @@ public final class GameRecordApi
 
         String region = account.effectiveGameRegion();
         String query = "lang=zh-cn&act_id=" + SIGN_ACTIVITY_ID + "&uid=" + encode(uid) + "&region=" + encode(region);
-        HttpRequest request = Http.builder(Endpoints.cnSignInfo() + "?" + query)
+        HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnSignInfo() + "?" + query), account)
             .header("User-Agent", PassportApi.CN_WINDOWS_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_version", PassportApi.CN_APP_VERSION)
@@ -250,7 +250,7 @@ public final class GameRecordApi
         body.put("uid", uid);
         String bodyJson = BODY_GSON.toJson(body);
 
-        HttpRequest request = Http.builder(Endpoints.cnSignAction())
+        HttpRequest request = DeviceFpApi.applyDeviceFp(Http.builder(Endpoints.cnSignAction()), account)
             .header("User-Agent", PassportApi.CN_WINDOWS_UA)
             .header("Accept", "application/json")
             .header("x-rpc-app_version", PassportApi.CN_APP_VERSION)
@@ -309,10 +309,8 @@ public final class GameRecordApi
 
     private static String deviceId()
     {
-        return DEVICE_ID;
+        return PassportApi.deviceId36();
     }
-
-    private static final String DEVICE_ID = java.util.UUID.randomUUID().toString();
 
     private static String encode(String value)
     {

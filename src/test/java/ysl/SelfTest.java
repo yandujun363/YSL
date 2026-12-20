@@ -15,6 +15,7 @@ import ysl.api.DataSigner;
 import ysl.api.Endpoints;
 import ysl.api.GachaApi;
 import ysl.api.GameRecordApi;
+import ysl.api.Http;
 import ysl.api.PassportApi;
 import ysl.core.AppConfig;
 import ysl.core.AppPaths;
@@ -37,6 +38,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.http.HttpRequest;
 import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -48,9 +50,11 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -61,6 +65,7 @@ public final class SelfTest
     private static int passed = 0;
     private static final List<String> failures = new ArrayList<>();
     private static final AtomicInteger apiRequests = new AtomicInteger();
+    private static final AtomicInteger rateLimitHits = new AtomicInteger();
 
     private interface Check
     {
@@ -667,7 +672,9 @@ public final class SelfTest
         System.setProperty("ysl.api.cn.binding", base);
         System.setProperty("ysl.api.cn.record", base);
         System.setProperty("ysl.api.cn.sign", base);
+        System.setProperty("ysl.api.cn.publicData", base);
         System.setProperty("ysl.gacha.delayMs", "0");
+        System.setProperty("ysl.gacha.rateLimitWaitMs", "0");
         try
         {
             PassportApi.QrTicket qrTicket = PassportApi.createQrLogin();
@@ -692,6 +699,8 @@ public final class SelfTest
             eq("cn_gf01", account.effectiveGameRegion(), "effective region");
             eq("旅行者", account.nickname, "nickname");
             eq(60, account.level, "level");
+            eq("fp_mock", account.deviceFp, "device fingerprint");
+            check(account.fingerprintUpdatedAt > 0, "fingerprint timestamp");
             // Switching to the second Genshin role must update the derived launch/API target.
             GameRole altRole = account.roles.get(1);
             account.applyPrimaryRole(altRole);
@@ -758,6 +767,30 @@ public final class SelfTest
             check(fetched.records.stream().anyMatch(r -> "400".equals(r.gachaType) && "301".equals(r.uigfGachaType)),
                 "400 record canonicalized");
 
+            // Incremental fetch: stop each pool at the first already-known record.
+            Set<String> known = new HashSet<>();
+            for (int id = 1018; id >= 1001; id--)
+            {
+                known.add(Integer.toString(id));
+            }
+            GachaApi.FetchResult incremental = GachaApi.fetch(
+                "https://example.test/getGachaLog?" + query, false, known, () -> false, null);
+            eq(2, incremental.records.size(), "incremental fetch returns only newer records");
+            check(incremental.records.stream().anyMatch(r -> "1020".equals(r.id))
+                && incremental.records.stream().anyMatch(r -> "1019".equals(r.id)),
+                "incremental fetch keeps the two new ids");
+
+            // -110 is retried after the configured cooldown.
+            rateLimitHits.set(0);
+            List<String> rateLimitProgress = new ArrayList<>();
+            GachaApi.FetchResult retried = GachaApi.fetch(
+                "https://example.test/getGachaLog?authkey=ratelimit&authkey_ver=1&sign_type=2"
+                    + "&game_biz=hk4e_cn&lang=zh-cn&region=cn_gf01",
+                false, () -> false, rateLimitProgress::add);
+            eq(22, retried.records.size(), "rate limited fetch retried and succeeded");
+            check(rateLimitProgress.stream().anyMatch(m -> m.contains("访问过于频繁")),
+                "rate limit progress message");
+
             try
             {
                 GachaApi.fetch("https://example.test/getGachaLog?" + query.replace(URLEncoder.encode("abc+def=", StandardCharsets.UTF_8), "expired"),
@@ -774,6 +807,18 @@ public final class SelfTest
             GachaApi.FetchResult osFetched = GachaApi.fetch("abc+def=", true, () -> false, null);
             eq(22, osFetched.records.size(), "oversea bare-authkey fetch");
             check(lastGachaQuery.contains("game_biz=hk4e_global"), "oversea game_biz");
+
+            try
+            {
+                HttpRequest request = Http.builder(base + "/mock/retcode5003").GET().build();
+                Http.sendJson(request, "获取实时便笺");
+                throw new AssertionError("retcode 5003 must fail");
+            }
+            catch (ApiException expected)
+            {
+                eq(5003, expected.retcode, "5003 retcode");
+                check(expected.getMessage().contains("存在风险"), "5003 friendly message");
+            }
         }
         finally
         {
@@ -785,7 +830,9 @@ public final class SelfTest
             System.clearProperty("ysl.api.cn.binding");
             System.clearProperty("ysl.api.cn.record");
             System.clearProperty("ysl.api.cn.sign");
+            System.clearProperty("ysl.api.cn.publicData");
             System.clearProperty("ysl.gacha.delayMs");
+            System.clearProperty("ysl.gacha.rateLimitWaitMs");
         }
     }
 
@@ -844,6 +891,7 @@ public final class SelfTest
                     requireMethod(exchange, "POST");
                     requireHeader(exchange, "x-rpc-app_id", "ddxf5dufpuyo");
                     requireHeaderContains(exchange, "Cookie", "ltoken_v2=lt_mock");
+                    requireHeader(exchange, "x-rpc-device_fp", "fp_mock");
                     JsonObject json = bodyJson(exchange);
                     requireEq("hk4e_cn", json.get("game_biz").getAsString(), "cn ticket game_biz");
                     requireEq("mid_mock", json.get("mid").getAsString(), "cn ticket mid");
@@ -892,6 +940,7 @@ public final class SelfTest
                     requireMethod(exchange, "GET");
                     requireHeaderContains(exchange, "Cookie", "cookie_token_v2=ct_mock");
                     requireHeaderContains(exchange, "Cookie", "ltoken_v2=lt_mock");
+                    requireHeader(exchange, "x-rpc-device_fp", "fp_mock");
                     requireHeader(exchange, "x-rpc-client_type", "5");
                     requireHeader(exchange, "x-rpc-tool_verison", "v5.0.1-ys");
                     requireEq("role_id=100000001&server=cn_gf01", exchange.getRequestURI().getRawQuery(), "daily note query");
@@ -912,6 +961,7 @@ public final class SelfTest
                 {
                     requireMethod(exchange, "GET");
                     requireHeaderContains(exchange, "Cookie", "cookie_token_v2=ct_mock");
+                    requireHeader(exchange, "x-rpc-device_fp", "fp_mock");
                     requireHeader(exchange, "x-rpc-signgame", "hk4e");
                     requireTrue(!header(exchange, "Cookie").contains("ltoken_v2"), "sign info must use cookie token only");
                     String query = exchange.getRequestURI().getRawQuery();
@@ -928,6 +978,7 @@ public final class SelfTest
                 {
                     requireMethod(exchange, "POST");
                     requireHeaderContains(exchange, "Cookie", "cookie_token_v2=ct_mock");
+                    requireHeader(exchange, "x-rpc-device_fp", "fp_mock");
                     requireHeader(exchange, "x-rpc-signgame", "hk4e");
                     JsonObject json = bodyJson(exchange);
                     requireEq("e202311201442471", json.get("act_id").getAsString(), "sign act_id");
@@ -946,6 +997,7 @@ public final class SelfTest
                     }
                     requireHeader(exchange, "x-rpc-client_type", "5");
                     requireHeader(exchange, "Referer", "https://app.mihoyo.com");
+                    requireHeader(exchange, "x-rpc-device_fp", "fp_mock");
                     requireHeaderContains(exchange, "Cookie", "stoken=st_mock");
                     requireHeaderContains(exchange, "Cookie", "stuid=100000001");
                     requireHeaderContains(exchange, "Cookie", "mid=mid_mock");
@@ -970,7 +1022,13 @@ public final class SelfTest
                         return;
                     }
 
-                    requireEq("abc+def=", authkey, "gacha authkey");
+                    if ("ratelimit".equals(authkey) && rateLimitHits.getAndIncrement() == 0)
+                    {
+                        respond(exchange, "{\"retcode\":-110,\"message\":\"visit too frequently\"}");
+                        return;
+                    }
+
+                    requireEq("ratelimit".equals(authkey) ? "ratelimit" : "abc+def=", authkey, "gacha authkey");
                     requireEq("20", params.get("size"), "gacha size");
                     String type = params.get("gacha_type");
                     String endId = params.get("end_id");
@@ -1007,6 +1065,19 @@ public final class SelfTest
                     {
                         respond(exchange, "{\"retcode\":0,\"message\":\"OK\",\"data\":{\"list\":[]}}");
                     }
+                }
+                case "/mock/retcode5003" ->
+                    respond(exchange, "{\"retcode\":5003,\"message\":\"未知错误\"}");
+                case "/device-fp/api/getFp" ->
+                {
+                    requireMethod(exchange, "POST");
+                    JsonObject json = bodyJson(exchange);
+                    requireEq("bbs_cn", json.get("app_name").getAsString(), "device fp app_name");
+                    requireTrue(json.has("ext_fields")
+                        && json.get("ext_fields").getAsString().contains("packageName"), "device fp ext_fields");
+                    requireTrue(json.has("bbs_device_id")
+                        && !json.get("bbs_device_id").getAsString().isBlank(), "device fp bbs_device_id");
+                    respond(exchange, "{\"retcode\":0,\"message\":\"OK\",\"data\":{\"device_fp\":\"fp_mock\",\"code\":200,\"msg\":\"ok\"}}");
                 }
                 default -> respond(exchange, "{\"retcode\":404,\"message\":\"no mock for " + path + "\"}");
             }

@@ -56,6 +56,9 @@
   2. 再用它调用官方 `getGachaLog`，分页读取 100 / 200 / 301 / 302 / 500 号卡池；
   3. 按记录 `id` 合并进本地 `.ysl/gacha/<UID>.json`。
   临时 `authkey` 只在内存中使用，不写日志、不落盘。
+- 请求节奏与 Snap.Hutao.Remastered 一致：每页随机等待 1–2 秒、卡池之间再等 1–2 秒，
+  并在遇到本机已有记录时提前停止该卡池的翻页（增量拉取）。遇到
+  `retcode=-110`（visit too frequently）时会提示等待并最多自动重试 2 次。
 - 国际服暂不支持自动获取（与 Hutao 的 SToken Provider 限制一致）；使用 UIGF 导入。
 - 导入 **UIGF 2.2 / 3.x（顶层 `list`）和 4.x（顶层 `hk4e`）**；导出 **UIGF 4.1**。
 - 本地按 UID 保存多份记录；角色活动祈愿 301 / 400 合并计算保底；支持卡池筛选、
@@ -67,7 +70,10 @@
 
 - 读取实时树脂、每日委托、洞天宝钱、周本折扣、参量质变仪、探索派遣。
 - 米游社签到；显示今日是否已签到和本月累计签到天数。
-- 如果米游社要求验证码 / 风控验证，YSL 不会尝试绕过，会提示到米游社 App 手动完成。
+- 国服账户会获取并携带 `x-rpc-device_fp`（设备指纹，7 天更新一次，等效于 Hutao 的
+  `UserFingerprintService`），以减少 `1034` / `5003` 风控响应。
+- 如果米游社要求验证码 / 风控验证（`1034`、`5003` 等），YSL 不会尝试绕过，会给出中文
+  提示：请检查米游社 App 是否开启实时便笺权限、登录状态、设备时间和网络，或稍后再试。
 - 国际服暂不支持。
 
 ### 界面（参考 HMCL 3.17）
@@ -227,7 +233,8 @@ java -Djava.awt.headless=true -cp "build/classes:build/test-classes:libs/*" \
 
 - **Snap.Hutao.Remastered**（MIT，DGP Studio / SnapHutaoRemasteringProject）：
   API 端点、DS 签名、SToken / LToken / cookie_token 流程、`login_auth_ticket`、
-  实时便笺与签到请求、`binding/api/genAuthKey`、`getGachaLog`、UIGF 字段映射。
+  实时便笺与签到请求、设备指纹 `x-rpc-device_fp`、`binding/api/genAuthKey`、
+  `getGachaLog`（含 1–2 秒限速与增量停止）、UIGF 字段映射。
 - **TeyvatGuide**（MIT）：早期 Java 原型的祈愿记录处理参考，本版本沿用协议思路。
 - **HMCL 3.17**（GPL-3.0，查看源码提交 `676ba2e`）：按它的源码与 CSS 重做了标题栏、
   半透明分类侧栏、账户条目、主页背景和右下角启动面板的布局与配色；
