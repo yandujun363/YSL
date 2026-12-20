@@ -353,7 +353,7 @@ public final class SelfTest
         eq("lt_cn", cn.ltoken, "cn ltoken");
         eq("ct_cn", cn.cookieToken, "cn cookie token");
         check(cn.launchReady(), "cn launch ready");
-        eq("stoken=st_cn;stuid=100000001", Cookies.cnSTokenCookie(cn), "stoken cookie");
+        eq("mid=mid_cn;stoken=st_cn;stuid=100000001", Cookies.cnSTokenCookie(cn), "stoken cookie");
         eq("ltmid_v2=mid_cn;ltoken_v2=lt_cn;ltuid_v2=100000001", Cookies.cnLTokenCookie(cn), "ltoken cookie");
         eq("account_id_v2=100000001;account_mid_v2=mid_cn;cookie_token_v2=ct_cn",
             Cookies.cnCookieTokenCookie(cn), "cookie token cookie");
@@ -672,11 +672,18 @@ public final class SelfTest
             AccountService.refreshCnAccount(account);
             eq("lt_mock", account.ltoken, "refreshed ltoken");
             eq("ct_mock", account.cookieToken, "refreshed cookie token");
-            eq(1, account.roles.size(), "roles");
+            eq(2, account.roles.size(), "roles (multi-role filtered to hk4e_cn)");
             eq("100000001", account.effectiveGameUid(), "effective uid");
             eq("cn_gf01", account.effectiveGameRegion(), "effective region");
             eq("旅行者", account.nickname, "nickname");
             eq(60, account.level, "level");
+            // Switching to the second Genshin role must update the derived launch/API target.
+            GameRole altRole = account.roles.get(1);
+            account.applyPrimaryRole(altRole);
+            eq("500000002", account.effectiveGameUid(), "alt role uid");
+            eq("cn_qd01", account.effectiveGameRegion(), "alt role region");
+            account.applyPrimaryRole(account.primaryRole());
+            eq("100000001", account.effectiveGameUid(), "primary role restored");
 
             account.ltoken = "lt_mock";
             account.cookieToken = "ct_mock";
@@ -844,8 +851,14 @@ public final class SelfTest
                 case "/binding/api/getUserGameRolesByStoken" ->
                 {
                     requireMethod(exchange, "GET");
+                    if (!header(exchange, "Cookie").contains("mid=mid_mock"))
+                    {
+                        respond(exchange, "{\"retcode\":-100,\"message\":\"登录状态失效，请重新登录\"}");
+                        return;
+                    }
                     requireHeaderContains(exchange, "Cookie", "stoken=st_mock");
                     requireHeaderContains(exchange, "Cookie", "stuid=100000001");
+                    requireHeaderContains(exchange, "Cookie", "mid=mid_mock");
                     requireHeader(exchange, "x-rpc-client_type", "2");
                     requireHeader(exchange, "Referer", "https://app.mihoyo.com");
                     verifyGen1(exchange, DataSigner.SALT_CN_K2);
@@ -853,6 +866,8 @@ public final class SelfTest
                         {"retcode":0,"message":"OK","data":{"list":[
                           {"game_biz":"hk4e_cn","region":"cn_gf01","game_uid":"100000001","nickname":"旅行者",
                            "level":60,"is_chosen":true,"region_name":"天空岛"},
+                          {"game_biz":"hk4e_cn","region":"cn_qd01","game_uid":"500000002","nickname":"小号",
+                           "level":45,"is_chosen":false,"region_name":"世界树"},
                           {"game_biz":"bh3_cn","region":"cn_gf01","game_uid":"999","nickname":"other","level":1}
                         ]}}
                         """);
@@ -909,10 +924,16 @@ public final class SelfTest
                 case "/binding/api/genAuthKey" ->
                 {
                     requireMethod(exchange, "POST");
+                    if (!header(exchange, "Cookie").contains("mid=mid_mock"))
+                    {
+                        respond(exchange, "{\"retcode\":-100,\"message\":\"登录状态失效，请重新登录\"}");
+                        return;
+                    }
                     requireHeader(exchange, "x-rpc-client_type", "5");
                     requireHeader(exchange, "Referer", "https://app.mihoyo.com");
                     requireHeaderContains(exchange, "Cookie", "stoken=st_mock");
                     requireHeaderContains(exchange, "Cookie", "stuid=100000001");
+                    requireHeaderContains(exchange, "Cookie", "mid=mid_mock");
                     verifyGen1(exchange, DataSigner.SALT_CN_LK2);
                     JsonObject json = bodyJson(exchange);
                     requireEq("webview_gacha", json.get("auth_appid").getAsString(), "genAuthKey auth_appid");
@@ -1128,4 +1149,3 @@ public final class SelfTest
         }
     }
 }
-

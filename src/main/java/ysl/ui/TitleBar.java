@@ -6,6 +6,7 @@ package ysl.ui;
 import ysl.core.Version;
 
 import javax.swing.Box;
+import javax.swing.BoxLayout;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -17,7 +18,6 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Frame;
 import java.awt.Graphics;
@@ -48,26 +48,33 @@ public final class TitleBar extends JPanel
         setPreferredSize(new Dimension(100, 40));
         setBorder(new EmptyBorder(0, 4, 0, 0));
 
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        // BoxLayout (unlike FlowLayout) honours alignmentY, so the title/logo sit on the
+        // vertical centre line of the 40px bar instead of hugging its top edge.
+        JPanel left = new JPanel();
+        left.setLayout(new BoxLayout(left, BoxLayout.X_AXIS));
         left.setOpaque(false);
         backButton = new TitleButton("arrowLeft", "返回主页", onBack);
         backButton.setVisible(false);
+        backButton.setAlignmentY(Component.CENTER_ALIGNMENT);
         left.add(backButton);
         JLabel logo = new JLabel(new ImageIcon(Icons.appIcon(20)));
         logo.setBorder(new EmptyBorder(0, 6, 0, 0));
+        logo.setAlignmentY(Component.CENTER_ALIGNMENT);
         left.add(logo);
         titleLabel.setFont(Theme.bold(14f));
         titleLabel.setForeground(new Color(0xF8, 0xF6, 0xFF));
         titleLabel.setBorder(new EmptyBorder(0, 8, 0, 0));
+        titleLabel.setAlignmentY(Component.CENTER_ALIGNMENT);
         left.add(titleLabel);
         add(left, BorderLayout.WEST);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        JPanel right = new JPanel();
+        right.setLayout(new BoxLayout(right, BoxLayout.X_AXIS));
         right.setOpaque(false);
-        right.add(new TitleButton("list", "账户管理", onAccounts));
-        right.add(new TitleButton("help", "关于 YSL", onHelp));
-        right.add(new TitleButton("minus", "最小化", this::minimize));
-        right.add(new TitleButton("close", "关闭", this::close));
+        addTitleButton(right, new TitleButton("list", "账户管理", onAccounts));
+        addTitleButton(right, new TitleButton("help", "关于 YSL", onHelp));
+        addTitleButton(right, new TitleButton("minus", "最小化", this::minimize));
+        addTitleButton(right, new TitleButton("close", "关闭", this::close));
         add(right, BorderLayout.EAST);
 
         installDrag(this);
@@ -129,6 +136,12 @@ public final class TitleBar extends JPanel
         };
         component.addMouseListener(adapter);
         component.addMouseMotionListener(adapter);
+    }
+
+    private static void addTitleButton(JPanel panel, TitleButton button)
+    {
+        button.setAlignmentY(Component.CENTER_ALIGNMENT);
+        panel.add(button);
     }
 
     public void setPage(String title, boolean showBack)
@@ -230,4 +243,3 @@ public final class TitleBar extends JPanel
         }
     }
 }
-

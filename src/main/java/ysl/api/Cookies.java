@@ -84,11 +84,17 @@ public final class Cookies
         return new TreeMap<>(values);
     }
 
+    /**
+     * SToken cookie used by getUserGameRolesByStoken / genAuthKey. Hutao's
+     * CookieExtension.TryGetSToken keeps stuid, mid and stoken together; the role and
+     * authkey endpoints reject a cookie without mid with retcode -100.
+     */
     public static String cnSTokenCookie(Account account)
     {
         Map<String, String> values = new LinkedHashMap<>();
         values.put("stoken", account.stoken == null ? "" : account.stoken);
         values.put("stuid", account.aid == null ? "" : account.aid);
+        values.put("mid", account.mid == null ? "" : account.mid);
         return header(sorted(values));
     }
 
