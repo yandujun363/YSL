@@ -101,11 +101,11 @@ public final class HomePage extends Page
             }
 
             return GameLauncher.launch(account, executable, config.fullscreen, config.borderless, config.extraArgs);
-        }, process -> {
+        }, pid -> {
             launching = false;
             launchPane.setLaunching(false);
             refresh();
-            frame.setStatus("已启动游戏，进程 PID " + process.pid());
+            frame.setStatus("已启动游戏，进程 PID " + pid);
             if (config.exitAfterLaunch)
             {
                 ctx.saveConfig();

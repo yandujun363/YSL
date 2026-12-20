@@ -31,6 +31,10 @@
 - 支持全屏 / 窗口化（`-screen-fullscreen 0/1`）、无边框
   （`-popupwindow`）、附加启动参数；`login_auth_ticket` 由程序自动附加，
   不允许在附加参数中覆盖。
+- 原神客户端带有 `requireAdministrator` 清单，Windows 上直接 `CreateProcess`
+  会报 `error=740`（请求的操作需要提升）。YSL 会自动改用 ShellExecute 的
+  `runas`（通过 PowerShell `Start-Process -Verb RunAs`）弹出系统 UAC 以管理员
+  身份启动游戏；**启动器本身不提权**，取消 UAC 则不会启动。
 - 自动检测游戏：优先读 Unity 的 `output_log.txt`，再检查 HoYoPlay /
   官方客户端的常见安装目录；**不使用注册表**。
 - 启动后可以自动退出 YSL，也可以保留窗口。
@@ -162,7 +166,7 @@ java -jar YSL.jar --help
 ### 未实现 / 已知限制
 
 - 注入、插件 / Mod、养成计算器、角色面板、成就、背包、Wiki、云同步、自动更新、
-  遥测、注册表管理、自动提权
+  遥测、注册表管理（启动器自身不提权；游戏需要时通过 UAC 启动游戏）
 - B 服登录与启动
 - 国际服扫码登录、实时便笺、米游社签到、角色自动查询、自动获取祈愿记录
   （请用 UIGF 导入）
@@ -250,4 +254,3 @@ YSL 与米哈游 / HoYoverse、DGP Studio、HMCL 开发者没有关联。部分�
 YSL 自身代码采用 **GNU General Public License v3.0 only（GPL-3.0-only）**。
 再分发 YSL 或它的修改版本时，需要提供完整对应源代码并沿用同一许可证；完整文本见
 [LICENSE](LICENSE)。第三方组件与参考项目的声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-

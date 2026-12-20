@@ -79,11 +79,12 @@ public final class AboutPage extends Page
                 + "• 通过账户 SToken 自动获取祈愿记录（国服），UIGF 2.2 / 3.x / 4.x 导入与 4.1 导出\n"
                 + "• 本地多 UID 记录、卡池筛选、保底统计、五星出货图表\n"
                 + "• .ysl 运行目录、可选账户密码加密（AES-256-GCM）\n"
+                + "• Windows 下游戏需要管理员权限时通过 UAC（ShellExecute runas）启动，启动器自身不提权\n"
                 + "• 单 jar + Windows exe 套壳，本机日志", COLUMN_WIDTH), cc);
         cc.gridx = 1;
         cc.insets = new java.awt.Insets(0, 7, 0, 0);
         columns.add(infoCard("未实现 / 已知限制",
-            "• 注入、插件 / Mod、养成计算器、角色面板、成就、背包、Wiki、云同步、自动更新、遥测、注册表管理、自动提权\n"
+            "• 注入、插件 / Mod、养成计算器、角色面板、成就、背包、Wiki、云同步、自动更新、遥测、注册表管理、启动器自身提权\n"
                 + "• B 服登录与启动；国际服扫码登录、便笺、签到和角色自动查询\n"
                 + "• 米游社验证码 / 极验 / 风控自动处理（触发时请到米游社 App 手动操作）\n"
                 + "• 祈愿历史链接粘贴（游戏已不提供）；国际服自动获取祈愿记录（请用 UIGF 导入）\n"

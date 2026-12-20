@@ -628,6 +628,21 @@ public final class SelfTest
 
         check(GameLocator.looksChineseExecutable(Path.of("YuanShen.exe")), "cn exe name");
         check(GameLocator.looksOverseaExecutable(Path.of("GenshinImpact.exe")), "os exe name");
+
+        eq("-screen-fullscreen 1 login_auth_ticket=a+b/c= -x \"hello world\"",
+            GameLauncher.windowsCommandLine(List.of("-screen-fullscreen", "1",
+                "login_auth_ticket=a+b/c=", "-x", "hello world")), "windows command line");
+        eq("C:\\path\\", GameLauncher.windowsCommandLine(List.of("C:\\path\\")),
+            "backslashes without spaces stay bare");
+        eq("\"C:\\my dir\\\\\"", GameLauncher.windowsCommandLine(List.of("C:\\my dir\\")),
+            "trailing backslash is doubled inside quotes");
+        eq("\"a\\\"b\"", GameLauncher.windowsCommandLine(List.of("a\"b")),
+            "embedded quote is escaped");
+        check(GameLauncher.isElevationRequired(new IOException(
+            "Cannot run program \"YuanShen.exe\": CreateProcess error=740, 请求的操作需要提升。")),
+            "detect CreateProcess error=740");
+        check(!GameLauncher.isElevationRequired(new IOException("CreateProcess error=2, 找不到文件")),
+            "ignore other CreateProcess errors");
     }
 
     // ------------------------------------------------------------------ mock API
